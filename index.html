@@ -1,0 +1,2137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="進貨帳本" />
+  <meta name="theme-color" content="#1C1917" />
+  <title>每月進貨帳本</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #F6F5F1;
+      --surface: #FFFFFF;
+      --surface-alt: #F1EFEA;
+      --ink: #1C1917;
+      --ink-secondary: #57534E;
+      --ink-muted: #8C857E;
+      --border: #E7E5E0;
+      --accent: #B45309;
+      --accent-soft: #FEF3C7;
+      --paid: #15803D;
+      --paid-bg: #DCFCE7;
+      --unpaid: #B91C1C;
+      --unpaid-bg: #FEE2E2;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --shadow-sm: 0 1px 3px rgba(28, 25, 23, 0.06), 0 1px 2px rgba(28, 25, 23, 0.04);
+      --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      min-height: 100dvh;
+      padding-bottom: calc(88px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #1C1917;
+      color: #FFFFFF;
+      padding: calc(12px + var(--safe-top)) 16px 14px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .app-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 0;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      padding: 4px;
+    }
+
+    .month-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: #FFFFFF;
+      font-size: 18px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .month-btn:active {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .month-label-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .month-label {
+      font-size: 15px;
+      font-weight: 600;
+      padding: 0 6px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .month-picker-input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Summary Card */
+    .summary-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .summary-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 12px;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .summary-total {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .summary-count {
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: var(--surface-alt);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: var(--unpaid-bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--paid);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .summary-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .split-box {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-alt);
+    }
+
+    .split-box.paid {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+    }
+
+    .split-box.unpaid {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+    }
+
+    .split-title {
+      font-size: 12px;
+      color: var(--ink-secondary);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .split-amount {
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .split-box.paid .split-amount { color: var(--paid); }
+    .split-box.unpaid .split-amount { color: var(--unpaid); }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pill-group {
+      display: flex;
+      background: var(--surface-alt);
+      padding: 3px;
+      border-radius: 10px;
+      flex: 1;
+    }
+
+    .pill-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      font-size: 16px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Record Cards */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .record-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .record-vendor-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .record-date {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .record-vendor {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .record-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .record-amount {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .status-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .status-toggle.paid {
+      background: var(--paid-bg);
+      color: var(--paid);
+    }
+
+    .status-toggle.unpaid {
+      background: var(--unpaid-bg);
+      color: var(--unpaid);
+    }
+
+    .record-items {
+      border-top: 1px dashed var(--border);
+      padding-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .record-item-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+
+    .record-item-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-item-sub {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    .record-note {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      background: var(--surface-alt);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Vendor Summary Cards */
+    .vendor-actions-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .btn-outline-sm {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-outline-sm:active {
+      background: var(--surface-alt);
+    }
+
+    .vendor-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+
+    .vendor-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .vendor-name {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .vendor-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .vendor-total {
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .vendor-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.paid { background: var(--paid-bg); color: var(--paid); }
+    .badge.unpaid { background: var(--unpaid-bg); color: var(--unpaid); }
+
+    .vendor-btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-vendor {
+      flex: 1;
+      min-width: 110px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-vendor.pay-all {
+      background: var(--paid);
+      border-color: var(--paid);
+      color: #FFFFFF;
+    }
+
+    .vendor-detail-list {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vendor-detail-list.open {
+      display: flex;
+    }
+
+    .vendor-mini-rec {
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .vendor-mini-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    /* Export & Settings Cards */
+    .settings-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .settings-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .settings-desc {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      margin: 0 0 14px;
+      line-height: 1.5;
+    }
+
+    .btn-full {
+      width: 100%;
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn-full:last-child { margin-bottom: 0; }
+    .btn-primary { background: var(--ink); color: #FFFFFF; }
+    .btn-accent { background: var(--accent); color: #FFFFFF; }
+    .btn-secondary { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--border); }
+    .btn-danger { background: var(--unpaid-bg); color: var(--unpaid); }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 44px 20px;
+      color: var(--ink-muted);
+    }
+
+    .empty-icon {
+      font-size: 42px;
+      margin-bottom: 10px;
+    }
+
+    .empty-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .empty-sub {
+      font-size: 13px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+    }
+
+    /* FAB */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(78px + var(--safe-bottom));
+      z-index: 30;
+      height: 54px;
+      padding: 0 20px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .fab:active {
+      transform: scale(0.97);
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 4px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+    }
+
+    .tab-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* Modal Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(28, 25, 23, 0.55);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 600px;
+      max-height: 92dvh;
+      background: var(--bg);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: slideUp 0.2s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(24px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      background: var(--surface);
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-close {
+      border: none;
+      background: var(--surface-alt);
+      color: var(--ink);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      font-size: 16px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent);
+    }
+
+    .vendor-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 8px 0 2px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .vendor-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .vendor-chip:active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Item Rows */
+    .items-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .item-row-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-row-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .item-row-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .mini-field label {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .mini-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 16px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .mini-input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .item-subtotal-box {
+      text-align: right;
+    }
+
+    .item-subtotal-label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .item-subtotal-val {
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-top: 4px;
+    }
+
+    .remove-item-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: var(--unpaid-bg);
+      color: var(--unpaid);
+      font-size: 18px;
+      font-weight: 700;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .add-item-btn {
+      width: 100%;
+      border: 1.5px dashed var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 11px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .live-total-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      margin: 14px 0 16px;
+    }
+
+    .live-total-val {
+      font-size: 22px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pay-segment {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pay-opt {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      padding: 11px;
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pay-opt.active-unpaid {
+      border-color: var(--unpaid);
+      background: var(--unpaid-bg);
+      color: var(--unpaid);
+    }
+
+    .pay-opt.active-paid {
+      border-color: var(--paid);
+      background: var(--paid-bg);
+      color: var(--paid);
+    }
+
+    .modal-footer {
+      background: var(--surface);
+      padding: 12px 16px calc(12px + var(--safe-bottom));
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-footer button {
+      margin-bottom: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(92px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(28, 25, 23, 0.92);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .vendor-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .vendor-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-alt);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .vendor-tag button {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 15px;
+      cursor: pointer;
+      padding: 0 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <h1 class="app-title">每月進貨帳本</h1>
+      <div class="month-nav">
+        <button class="month-btn" id="prevMonthBtn" aria-label="上個月">‹</button>
+        <div class="month-label-wrap">
+          <span class="month-label" id="monthLabel">2026年12月</span>
+          <input type="month" class="month-picker-input" id="monthPicker" aria-label="選擇月份" />
+        </div>
+        <button class="month-btn" id="nextMonthBtn" aria-label="下個月">›</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: 明細 -->
+    <section class="tab-panel active" id="tab-records">
+      <div class="summary-card">
+        <div class="summary-main">
+          <div>
+            <div class="summary-label">本月進貨總計</div>
+            <div class="summary-total" id="recTotalAmount">$0</div>
+          </div>
+          <span class="summary-count" id="recTotalCount">0 筆進貨</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="recProgressFill" style="width: 0%"></div>
+        </div>
+        <div class="summary-split">
+          <div class="split-box paid">
+            <div class="split-title"><span>已匯款</span><span id="recPaidCount">0 筆</span></div>
+            <div class="split-amount" id="recPaidAmount">$0</div>
+          </div>
+          <div class="split-box unpaid">
+            <div class="split-title"><span>未匯款</span><span id="recUnpaidCount">0 筆</span></div>
+            <div class="split-amount" id="recUnpaidAmount">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-row">
+          <div class="pill-group" role="tablist">
+            <button class="pill-btn active" data-filter="all">全部</button>
+            <button class="pill-btn" data-filter="unpaid">未匯款</button>
+            <button class="pill-btn" data-filter="paid">已匯款</button>
+          </div>
+        </div>
+        <input type="search" class="search-input" id="searchInput" placeholder="搜尋廠商、品項或備註…" />
+      </div>
+
+      <div class="record-list" id="recordList"></div>
+    </section>
+
+    <!-- TAB 2: 廠商合計 -->
+    <section class="tab-panel" id="tab-vendors">
+      <div class="summary-card">
+        <div class="summary-main">
+          <div>
+            <div class="summary-label">本月全廠商合計</div>
+            <div class="summary-total" id="venTotalAmount">$0</div>
+          </div>
+          <span class="summary-count" id="venCount">0 家廠商</span>
+        </div>
+        <div class="summary-split">
+          <div class="split-box paid">
+            <div class="split-title"><span>已匯款合計</span></div>
+            <div class="split-amount" id="venPaidAmount">$0</div>
+          </div>
+          <div class="split-box unpaid">
+            <div class="split-title"><span>待匯款合計</span></div>
+            <div class="split-amount" id="venUnpaidAmount">$0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vendor-actions-bar">
+        <span class="section-heading">各廠商對帳明細（未匯優先）</span>
+        <button class="btn-outline-sm" id="copyAllVendorsBtn">複製本月總表</button>
+      </div>
+
+      <div id="vendorList"></div>
+    </section>
+
+    <!-- TAB 3: 備份與匯出 -->
+    <section class="tab-panel" id="tab-export">
+      <div class="settings-card">
+        <h2 class="settings-title">匯出 Excel 報表 (CSV)</h2>
+        <p class="settings-desc">匯出目前所選月份（<strong id="exportMonthText"></strong>）的所有進貨明細與各廠商月底合計，可直接用 Excel 或 Apple Numbers 開啟。</p>
+        <button class="btn-full btn-accent" id="exportCsvBtn">下載本月 Excel 報表 (.csv)</button>
+      </div>
+
+      <div class="settings-card">
+        <h2 class="settings-title">資料備份與還原</h2>
+        <p class="settings-desc">所有紀錄都儲存在這支手機的瀏覽器本機空間（目前共 <strong id="totalStoredCount">0</strong> 筆紀錄）。建議月底結帳後下載一次備份檔存到 iCloud / 檔案。</p>
+        <button class="btn-full btn-primary" id="exportJsonBtn">下載全部資料備份 (.json)</button>
+        <button class="btn-full btn-secondary" id="importJsonBtn">從備份檔還原資料 (.json)</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none" />
+      </div>
+
+      <div class="settings-card">
+        <h2 class="settings-title">常用廠商快速選單</h2>
+        <p class="settings-desc">新增進貨時系統會自動記住輸入過的廠商，點擊即可快速填入。點「×」可從常用建議中移除（不影響歷史帳目）。</p>
+        <div class="vendor-tag-list" id="savedVendorTags"></div>
+      </div>
+
+      <div class="settings-card">
+        <h2 class="settings-title">測試與重置</h2>
+        <p class="settings-desc">初次使用可先載入幾筆範例進貨單看看月底對帳效果，或一鍵清空重新開始。</p>
+        <button class="btn-full btn-secondary" id="loadSampleBtn">載入本月範例資料</button>
+        <button class="btn-full btn-danger" id="clearAllBtn">清除全部本機資料</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Add Button -->
+  <button class="fab" id="addRecordBtn">＋ 記一筆進貨</button>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tab-bar" aria-label="主導覽">
+    <button class="tab-btn active" data-tab="records">
+      <span class="tab-icon">📋</span>
+      <span>進貨明細</span>
+    </button>
+    <button class="tab-btn" data-tab="vendors">
+      <span class="tab-icon">🏢</span>
+      <span>廠商合計</span>
+    </button>
+    <button class="tab-btn" data-tab="export">
+      <span class="tab-icon">💾</span>
+      <span>匯出備份</span>
+    </button>
+  </nav>
+
+  <!-- Add / Edit Modal -->
+  <div class="modal-backdrop" id="recordModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">新增進貨單</h2>
+        <button class="modal-close" id="closeModalBtn" aria-label="關閉">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editRecordId" />
+
+        <div class="form-group">
+          <label class="form-label" for="inputDate">進貨日期</label>
+          <input type="date" class="form-input" id="inputDate" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputVendor">廠商名稱</label>
+          <input type="text" class="form-input" id="inputVendor" placeholder="輸入或點選下方廠商" autocomplete="off" required />
+          <div class="vendor-chips" id="vendorChips"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">進貨品項明細（可新增多項，自動小計）</label>
+          <div class="items-container" id="itemsContainer"></div>
+          <button type="button" class="add-item-btn" id="addItemRowBtn">＋ 新增一項品項</button>
+        </div>
+
+        <div class="live-total-bar">
+          <span>本單進貨總計</span>
+          <span class="live-total-val" id="modalLiveTotal">$0</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">匯款狀態</label>
+          <div class="pay-segment">
+            <button type="button" class="pay-opt active-unpaid" id="optUnpaid">未匯款</button>
+            <button type="button" class="pay-opt" id="optPaid">已匯款</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="paidDateGroup" style="display:none;">
+          <label class="form-label" for="inputPaidDate">匯款日期</label>
+          <input type="date" class="form-input" id="inputPaidDate" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputNote">備註（選填：發票號碼、帳號末五碼等）</label>
+          <input type="text" class="form-input" id="inputNote" placeholder="例如：月結、轉帳末五碼 12345" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-full btn-danger" id="deleteRecordBtn" style="display:none; flex: 0.45;">刪除</button>
+        <button type="button" class="btn-full btn-primary" id="saveRecordBtn" style="flex: 1;">儲存進貨單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'purchase_tracker_records_v1';
+      const VENDORS_KEY = 'purchase_tracker_vendors_v1';
+
+      // State
+      let records = loadJSON(STORAGE_KEY, []);
+      let savedVendors = loadJSON(VENDORS_KEY, []);
+      let currentMonth = getTodayMonth(); // YYYY-MM
+      let currentTab = 'records';
+      let currentFilter = 'all';
+      let searchQuery = '';
+      let expandedVendors = new Set();
+      let modalPaidState = false;
+
+      // DOM refs
+      const monthLabel = document.getElementById('monthLabel');
+      const monthPicker = document.getElementById('monthPicker');
+      const recordList = document.getElementById('recordList');
+      const vendorList = document.getElementById('vendorList');
+      const searchInput = document.getElementById('searchInput');
+      const modal = document.getElementById('recordModal');
+      const itemsContainer = document.getElementById('itemsContainer');
+      const modalLiveTotal = document.getElementById('modalLiveTotal');
+      const paidDateGroup = document.getElementById('paidDateGroup');
+      const optUnpaid = document.getElementById('optUnpaid');
+      const optPaid = document.getElementById('optPaid');
+      const toastEl = document.getElementById('toast');
+
+      // Helpers
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch {
+          return fallback;
+        }
+      }
+
+      function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        localStorage.setItem(VENDORS_KEY, JSON.stringify(savedVendors));
+      }
+
+      function getTodayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function getTodayMonth() {
+        return getTodayStr().slice(0, 7);
+      }
+
+      function formatCurrency(num) {
+        return '$' + Math.round(Number(num) || 0).toLocaleString('zh-TW');
+      }
+
+      function calcItemSubtotal(item) {
+        const q = parseFloat(item.qty);
+        const p = parseFloat(item.price);
+        return Math.round((isNaN(q) ? 0 : q) * (isNaN(p) ? 0 : p));
+      }
+
+      function calcRecordTotal(rec) {
+        if (!Array.isArray(rec.items)) return 0;
+        return rec.items.reduce((sum, it) => sum + calcItemSubtotal(it), 0);
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split('-');
+        return `${y}年${parseInt(m, 10)}月`;
+      }
+
+      function formatShortDate(dateStr) {
+        if (!dateStr) return '';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+        return `${parseInt(parts[1], 10)}/${parseInt(parts[2], 10)} (${weekdays[d.getDay()]})`;
+      }
+
+      function shiftMonth(ym, delta) {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(y, m - 1 + delta, 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function getMonthRecords() {
+        return records
+          .filter((r) => (r.date || '').startsWith(currentMonth))
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+      }
+
+      function rememberVendor(name) {
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        savedVendors = [trimmed, ...savedVendors.filter((v) => v !== trimmed)].slice(0, 30);
+      }
+
+      // Render All
+      function render() {
+        monthLabel.textContent = formatMonthLabel(currentMonth);
+        monthPicker.value = currentMonth;
+
+        const monthRecs = getMonthRecords();
+        const totalAmt = monthRecs.reduce((s, r) => s + calcRecordTotal(r), 0);
+        const paidRecs = monthRecs.filter((r) => r.paid);
+        const unpaidRecs = monthRecs.filter((r) => !r.paid);
+        const paidAmt = paidRecs.reduce((s, r) => s + calcRecordTotal(r), 0);
+        const unpaidAmt = totalAmt - paidAmt;
+        const pct = totalAmt > 0 ? Math.round((paidAmt / totalAmt) * 100) : 0;
+
+        // Tab 1 summary
+        document.getElementById('recTotalAmount').textContent = formatCurrency(totalAmt);
+        document.getElementById('recTotalCount').textContent = `${monthRecs.length} 筆進貨`;
+        document.getElementById('recPaidAmount').textContent = formatCurrency(paidAmt);
+        document.getElementById('recPaidCount').textContent = `${paidRecs.length} 筆`;
+        document.getElementById('recUnpaidAmount').textContent = formatCurrency(unpaidAmt);
+        document.getElementById('recUnpaidCount').textContent = `${unpaidRecs.length} 筆`;
+        document.getElementById('recProgressFill').style.width = `${pct}%`;
+
+        renderRecordList(monthRecs);
+        renderVendorSummary(monthRecs, totalAmt, paidAmt, unpaidAmt);
+        renderExportTab();
+      }
+
+      function renderRecordList(monthRecs) {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = monthRecs.filter((r) => {
+          if (currentFilter === 'paid' && !r.paid) return false;
+          if (currentFilter === 'unpaid' && r.paid) return false;
+          if (q) {
+            const inVendor = (r.vendor || '').toLowerCase().includes(q);
+            const inNote = (r.note || '').toLowerCase().includes(q);
+            const inItems = (r.items || []).some((it) => (it.name || '').toLowerCase().includes(q));
+            if (!inVendor && !inNote && !inItems) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          recordList.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">📦</div>
+              <div class="empty-title">${monthRecs.length === 0 ? '這個月還沒有進貨紀錄' : '找不到符合條件的紀錄'}</div>
+              <div class="empty-sub">${monthRecs.length === 0 ? '點右下角「＋ 記一筆進貨」開始記錄，月底就會自動算好各廠商合計。' : '試試切換篩選條件或清除搜尋關鍵字。'}</div>
+            </div>
+          `;
+          return;
+        }
+
+        recordList.innerHTML = filtered.map((rec) => {
+          const total = calcRecordTotal(rec);
+          const items = rec.items || [];
+          const shownItems = items.slice(0, 4);
+          const extraCount = items.length - shownItems.length;
+          const paidLabel = rec.paid
+            ? `✓ 已匯款${rec.paidDate ? ' ' + rec.paidDate.slice(5).replace('-', '/') : ''}`
+            : '● 未匯款';
+
+          return `
+            <article class="record-card" data-id="${escapeHtml(rec.id)}">
+              <div class="record-header">
+                <div class="record-vendor-wrap">
+                  <div class="record-date">${escapeHtml(formatShortDate(rec.date))}</div>
+                  <div class="record-vendor">${escapeHtml(rec.vendor)}</div>
+                </div>
+                <div class="record-right">
+                  <div class="record-amount">${formatCurrency(total)}</div>
+                  <button type="button" class="status-toggle ${rec.paid ? 'paid' : 'unpaid'}" data-toggle-paid="${escapeHtml(rec.id)}">${paidLabel}</button>
+                </div>
+              </div>
+              <div class="record-items">
+                ${shownItems.map((it) => {
+                  const qtyText = Number(it.qty) === 1 ? '' : ` × ${it.qty}`;
+                  return `
+                    <div class="record-item-line">
+                      <span class="record-item-name">${escapeHtml(it.name)}${escapeHtml(qtyText)}</span>
+                      <span class="record-item-sub">${formatCurrency(calcItemSubtotal(it))}</span>
+                    </div>
+                  `;
+                }).join('')}
+                ${extraCount > 0 ? `<div class="record-item-line"><span class="record-item-name" style="color:var(--ink-muted)">…還有 ${extraCount} 項品項</span></div>` : ''}
+              </div>
+              ${rec.note ? `<div class="record-note">備註：${escapeHtml(rec.note)}</div>` : ''}
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderVendorSummary(monthRecs, totalAmt, paidAmt, unpaidAmt) {
+        const map = new Map();
+        monthRecs.forEach((rec) => {
+          const v = (rec.vendor || '未命名廠商').trim();
+          if (!map.has(v)) {
+            map.set(v, { vendor: v, recs: [], total: 0, paid: 0, unpaid: 0, unpaidCount: 0 });
+          }
+          const g = map.get(v);
+          const amt = calcRecordTotal(rec);
+          g.recs.push(rec);
+          g.total += amt;
+          if (rec.paid) g.paid += amt;
+          else {
+            g.unpaid += amt;
+            g.unpaidCount += 1;
+          }
+        });
+
+        const groups = Array.from(map.values()).sort((a, b) => {
+          if (b.unpaid !== a.unpaid) return b.unpaid - a.unpaid;
+          return b.total - a.total;
+        });
+
+        document.getElementById('venTotalAmount').textContent = formatCurrency(totalAmt);
+        document.getElementById('venCount').textContent = `${groups.length} 家廠商`;
+        document.getElementById('venPaidAmount').textContent = formatCurrency(paidAmt);
+        document.getElementById('venUnpaidAmount').textContent = formatCurrency(unpaidAmt);
+
+        if (groups.length === 0) {
+          vendorList.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">🧾</div>
+              <div class="empty-title">本月尚無廠商對帳資料</div>
+              <div class="empty-sub">新增進貨紀錄後，這裡會自動按廠商加總本月金額與待匯金額。</div>
+            </div>
+          `;
+          return;
+        }
+
+        vendorList.innerHTML = groups.map((g) => {
+          const isOpen = expandedVendors.has(g.vendor);
+          const allPaid = g.unpaidCount === 0;
+          return `
+            <article class="vendor-card">
+              <div class="vendor-top">
+                <div>
+                  <div class="vendor-name">${escapeHtml(g.vendor)}</div>
+                  <div class="vendor-meta">本月共 ${g.recs.length} 筆進貨${allPaid ? ' · 已全數結清' : ` · 尚有 ${g.unpaidCount} 筆未匯`}</div>
+                </div>
+                <div class="vendor-total">${formatCurrency(g.total)}</div>
+              </div>
+              <div class="vendor-badges">
+                <span class="badge paid">已匯 ${formatCurrency(g.paid)}</span>
+                ${g.unpaid > 0 ? `<span class="badge unpaid">待匯 ${formatCurrency(g.unpaid)}</span>` : ''}
+              </div>
+              <div class="vendor-btn-row">
+                <button type="button" class="btn-vendor" data-expand-vendor="${escapeHtml(g.vendor)}">${isOpen ? '收合明細 ▴' : `看 ${g.recs.length} 筆明細 ▾`}</button>
+                <button type="button" class="btn-vendor" data-copy-vendor="${escapeHtml(g.vendor)}">複製對帳</button>
+                ${g.unpaidCount > 0 ? `<button type="button" class="btn-vendor pay-all" data-pay-all="${escapeHtml(g.vendor)}">全部標已匯</button>` : ''}
+              </div>
+              <div class="vendor-detail-list ${isOpen ? 'open' : ''}">
+                ${g.recs.map((rec) => {
+                  const recTotal = calcRecordTotal(rec);
+                  return `
+                    <div class="vendor-mini-rec" data-id="${escapeHtml(rec.id)}">
+                      <div class="vendor-mini-head">
+                        <strong>${escapeHtml(formatShortDate(rec.date))} · ${formatCurrency(recTotal)}</strong>
+                        <button type="button" class="status-toggle ${rec.paid ? 'paid' : 'unpaid'}" data-toggle-paid="${escapeHtml(rec.id)}">${rec.paid ? '✓ 已匯款' : '● 未匯款'}</button>
+                      </div>
+                      ${(rec.items || []).map((it) => `
+                        <div class="record-item-line">
+                          <span class="record-item-name">${escapeHtml(it.name)} × ${escapeHtml(it.qty)}</span>
+                          <span class="record-item-sub">${formatCurrency(calcItemSubtotal(it))}</span>
+                        </div>
+                      `).join('')}
+                      ${rec.note ? `<div style="font-size:12px;color:var(--ink-muted);margin-top:4px;">備註：${escapeHtml(rec.note)}</div>` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function renderExportTab() {
+        document.getElementById('exportMonthText').textContent = formatMonthLabel(currentMonth);
+        document.getElementById('totalStoredCount').textContent = records.length;
+
+        const tagsEl = document.getElementById('savedVendorTags');
+        if (savedVendors.length === 0) {
+          tagsEl.innerHTML = '<span style="font-size:13px;color:var(--ink-muted);">尚無常用廠商，記一筆後會自動加入。</span>';
+        } else {
+          tagsEl.innerHTML = savedVendors.map((v) => `
+            <span class="vendor-tag">
+              ${escapeHtml(v)}
+              <button type="button" data-remove-vendor="${escapeHtml(v)}" aria-label="移除">×</button>
+            </span>
+          `).join('');
+        }
+      }
+
+      // Modal Logic
+      function renderVendorChips() {
+        const chipsEl = document.getElementById('vendorChips');
+        const allVendors = [...savedVendors];
+        records.forEach((r) => {
+          if (r.vendor && !allVendors.includes(r.vendor)) allVendors.push(r.vendor);
+        });
+        if (allVendors.length === 0) {
+          chipsEl.innerHTML = '';
+          return;
+        }
+        chipsEl.innerHTML = allVendors.slice(0, 15).map((v) =>
+          `<button type="button" class="vendor-chip" data-pick-vendor="${escapeHtml(v)}">${escapeHtml(v)}</button>`
+        ).join('');
+      }
+
+      function createItemRow(item = { name: '', qty: 1, price: '' }) {
+        const row = document.createElement('div');
+        row.className = 'item-row-card';
+        row.innerHTML = `
+          <div class="item-row-top">
+            <input type="text" class="form-input item-name" placeholder="品項名稱（例如：花神生豆 5kg）" value="${escapeHtml(item.name)}" />
+            <button type="button" class="remove-item-btn" aria-label="刪除此品項">×</button>
+          </div>
+          <div class="item-row-bottom">
+            <div class="mini-field">
+              <label>數量</label>
+              <input type="text" inputmode="decimal" class="mini-input item-qty" value="${escapeHtml(item.qty === '' ? '' : item.qty)}" placeholder="1" />
+            </div>
+            <div class="mini-field">
+              <label>單價 ($)</label>
+              <input type="text" inputmode="decimal" class="mini-input item-price" value="${escapeHtml(item.price === '' ? '' : item.price)}" placeholder="0" />
+            </div>
+            <div class="item-subtotal-box">
+              <div class="item-subtotal-label">小計</div>
+              <div class="item-subtotal-val">$0</div>
+            </div>
+          </div>
+        `;
+
+        const qtyInput = row.querySelector('.item-qty');
+        const priceInput = row.querySelector('.item-price');
+        const removeBtn = row.querySelector('.remove-item-btn');
+
+        const update = () => updateModalTotals();
+        qtyInput.addEventListener('input', update);
+        priceInput.addEventListener('input', update);
+        removeBtn.addEventListener('click', () => {
+          if (itemsContainer.children.length <= 1) {
+            row.querySelector('.item-name').value = '';
+            qtyInput.value = '1';
+            priceInput.value = '';
+            updateModalTotals();
+            return;
+          }
+          row.remove();
+          updateModalTotals();
+        });
+
+        itemsContainer.appendChild(row);
+        updateModalTotals();
+        return row;
+      }
+
+      function updateModalTotals() {
+        let total = 0;
+        itemsContainer.querySelectorAll('.item-row-card').forEach((row) => {
+          const qty = parseFloat(row.querySelector('.item-qty').value);
+          const price = parseFloat(row.querySelector('.item-price').value);
+          const sub = Math.round((isNaN(qty) ? 0 : qty) * (isNaN(price) ? 0 : price));
+          row.querySelector('.item-subtotal-val').textContent = formatCurrency(sub);
+          total += sub;
+        });
+        modalLiveTotal.textContent = formatCurrency(total);
+      }
+
+      function setModalPaid(isPaid) {
+        modalPaidState = isPaid;
+        optUnpaid.className = 'pay-opt' + (!isPaid ? ' active-unpaid' : '');
+        optPaid.className = 'pay-opt' + (isPaid ? ' active-paid' : '');
+        paidDateGroup.style.display = isPaid ? 'block' : 'none';
+        if (isPaid && !document.getElementById('inputPaidDate').value) {
+          document.getElementById('inputPaidDate').value = getTodayStr();
+        }
+      }
+
+      function openModal(rec = null) {
+        document.getElementById('editRecordId').value = rec ? rec.id : '';
+        document.getElementById('modalTitle').textContent = rec ? '編輯進貨單' : '新增進貨單';
+        document.getElementById('deleteRecordBtn').style.display = rec ? 'flex' : 'none';
+
+        // Default date: today if viewing current month, else 1st or today
+        let defaultDate = getTodayStr();
+        if (!rec && !defaultDate.startsWith(currentMonth)) {
+          defaultDate = `${currentMonth}-01`;
+        }
+        document.getElementById('inputDate').value = rec ? rec.date : defaultDate;
+        document.getElementById('inputVendor').value = rec ? rec.vendor : '';
+        document.getElementById('inputNote').value = rec ? (rec.note || '') : '';
+        document.getElementById('inputPaidDate').value = rec ? (rec.paidDate || '') : '';
+        setModalPaid(rec ? !!rec.paid : false);
+
+        renderVendorChips();
+        itemsContainer.innerHTML = '';
+        if (rec && Array.isArray(rec.items) && rec.items.length > 0) {
+          rec.items.forEach((it) => createItemRow(it));
+        } else {
+          createItemRow({ name: '', qty: 1, price: '' });
+        }
+
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeModal() {
+        modal.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      function saveModalRecord() {
+        const id = document.getElementById('editRecordId').value;
+        const date = document.getElementById('inputDate').value;
+        const vendor = document.getElementById('inputVendor').value.trim();
+        const note = document.getElementById('inputNote').value.trim();
+        const paidDate = modalPaidState ? (document.getElementById('inputPaidDate').value || getTodayStr()) : '';
+
+        if (!date) {
+          showToast('請選擇進貨日期');
+          return;
+        }
+        if (!vendor) {
+          showToast('請輸入廠商名稱');
+          document.getElementById('inputVendor').focus();
+          return;
+        }
+
+        const items = [];
+        itemsContainer.querySelectorAll('.item-row-card').forEach((row) => {
+          const name = row.querySelector('.item-name').value.trim();
+          const qtyRaw = row.querySelector('.item-qty').value.trim();
+          const priceRaw = row.querySelector('.item-price').value.trim();
+          const qty = qtyRaw === '' ? 1 : parseFloat(qtyRaw);
+          const price = parseFloat(priceRaw);
+          if (name || (!isNaN(price) && price > 0)) {
+            items.push({
+              name: name || '未命名品項',
+              qty: isNaN(qty) ? 1 : qty,
+              price: isNaN(price) ? 0 : price
+            });
+          }
+        });
+
+        if (items.length === 0) {
+          showToast('請至少輸入一筆進貨品項與單價');
+          return;
+        }
+
+        rememberVendor(vendor);
+
+        if (id) {
+          const idx = records.findIndex((r) => r.id === id);
+          if (idx !== -1) {
+            records[idx] = {
+              ...records[idx],
+              date,
+              vendor,
+              items,
+              paid: modalPaidState,
+              paidDate,
+              note
+            };
+          }
+          showToast('已更新進貨單');
+        } else {
+          records.push({
+            id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            date,
+            vendor,
+            items,
+            paid: modalPaidState,
+            paidDate,
+            note,
+            createdAt: Date.now()
+          });
+          showToast('已新增進貨單');
+        }
+
+        currentMonth = date.slice(0, 7);
+        saveData();
+        closeModal();
+        render();
+      }
+
+      function togglePaid(recId) {
+        const rec = records.find((r) => r.id === recId);
+        if (!rec) return;
+        rec.paid = !rec.paid;
+        rec.paidDate = rec.paid ? getTodayStr() : '';
+        saveData();
+        render();
+        showToast(rec.paid ? `已標記「${rec.vendor}」為已匯款` : `已改回「${rec.vendor}」未匯款`);
+      }
+
+      // Copy & Export Helpers
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg);
+        }
+      }
+
+      function copyVendorSummary(vendorName) {
+        const monthRecs = getMonthRecords().filter((r) => (r.vendor || '').trim() === vendorName);
+        let total = 0, paid = 0, unpaid = 0;
+        const lines = [`【${formatMonthLabel(currentMonth)} 進貨對帳單 - ${vendorName}】`];
+        monthRecs.slice().reverse().forEach((rec) => {
+          const rt = calcRecordTotal(rec);
+          total += rt;
+          if (rec.paid) paid += rt; else unpaid += rt;
+          lines.push(`\n${rec.date}（${rec.paid ? '已匯款' : '未匯款'}）`);
+          (rec.items || []).forEach((it) => {
+            lines.push(`  • ${it.name} × ${it.qty}（單價 $${it.price}）= ${formatCurrency(calcItemSubtotal(it))}`);
+          });
+          lines.push(`  小計：${formatCurrency(rt)}`);
+        });
+        lines.push(`\n----------------`);
+        lines.push(`本月合計：${formatCurrency(total)}`);
+        lines.push(`已匯款：${formatCurrency(paid)}`);
+        lines.push(`待匯款：${formatCurrency(unpaid)}`);
+        copyText(lines.join('\n'), `已複製「${vendorName}」對帳明細`);
+      }
+
+      function copyAllVendorsSummary() {
+        const monthRecs = getMonthRecords();
+        if (monthRecs.length === 0) {
+          showToast('本月沒有紀錄可複製');
+          return;
+        }
+        const map = new Map();
+        let grandTotal = 0, grandPaid = 0, grandUnpaid = 0;
+        monthRecs.forEach((rec) => {
+          const v = (rec.vendor || '未命名廠商').trim();
+          const rt = calcRecordTotal(rec);
+          grandTotal += rt;
+          if (rec.paid) grandPaid += rt; else grandUnpaid += rt;
+          if (!map.has(v)) map.set(v, { total: 0, paid: 0, unpaid: 0, count: 0 });
+          const g = map.get(v);
+          g.total += rt;
+          g.count += 1;
+          if (rec.paid) g.paid += rt; else g.unpaid += rt;
+        });
+
+        const lines = [`【${formatMonthLabel(currentMonth)} 各廠商進貨合計】`];
+        Array.from(map.entries())
+          .sort((a, b) => b[1].unpaid - a[1].unpaid || b[1].total - a[1].total)
+          .forEach(([v, g]) => {
+            const status = g.unpaid === 0 ? '已結清' : `待匯 ${formatCurrency(g.unpaid)}`;
+            lines.push(`• ${v}（${g.count}筆）：合計 ${formatCurrency(g.total)}｜${status}`);
+          });
+        lines.push(`----------------`);
+        lines.push(`本月總計：${formatCurrency(grandTotal)}`);
+        lines.push(`已匯合計：${formatCurrency(grandPaid)}`);
+        lines.push(`待匯合計：${formatCurrency(grandUnpaid)}`);
+        copyText(lines.join('\n'), '已複製本月各廠商總表');
+      }
+
+      function downloadBlob(content, filename, type) {
+        const blob = new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function csvCell(val) {
+        const s = String(val ?? '');
+        if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      }
+
+      function exportMonthCsv() {
+        const monthRecs = getMonthRecords().slice().reverse();
+        if (monthRecs.length === 0) {
+          showToast('這個月還沒有資料可以匯出');
+          return;
+        }
+        const rows = [
+          ['日期', '廠商', '品項', '數量', '單價', '品項小計', '整單總計', '匯款狀態', '匯款日期', '備註']
+        ];
+        const vendorMap = new Map();
+        let grandTotal = 0, grandPaid = 0, grandUnpaid = 0;
+
+        monthRecs.forEach((rec) => {
+          const recTotal = calcRecordTotal(rec);
+          grandTotal += recTotal;
+          if (rec.paid) grandPaid += recTotal; else grandUnpaid += recTotal;
+
+          const v = (rec.vendor || '').trim();
+          if (!vendorMap.has(v)) vendorMap.set(v, { count: 0, total: 0, paid: 0, unpaid: 0 });
+          const vg = vendorMap.get(v);
+          vg.count += 1;
+          vg.total += recTotal;
+          if (rec.paid) vg.paid += recTotal; else vg.unpaid += recTotal;
+
+          (rec.items || []).forEach((it, idx) => {
+            rows.push([
+              rec.date,
+              rec.vendor,
+              it.name,
+              it.qty,
+              it.price,
+              calcItemSubtotal(it),
+              idx === 0 ? recTotal : '',
+              idx === 0 ? (rec.paid ? '已匯款' : '未匯款') : '',
+              idx === 0 ? (rec.paidDate || '') : '',
+              idx === 0 ? (rec.note || '') : ''
+            ]);
+          });
+        });
+
+        rows.push([]);
+        rows.push(['=== 各廠商月底合計 ===']);
+        rows.push(['廠商', '進貨筆數', '本月合計', '已匯款', '待匯款']);
+        vendorMap.forEach((vg, v) => {
+          rows.push([v, vg.count, vg.total, vg.paid, vg.unpaid]);
+        });
+        rows.push(['總計', monthRecs.length, grandTotal, grandPaid, grandUnpaid]);
+
+        const csv = '\uFEFF' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n');
+        downloadBlob(csv, `進貨明細_${currentMonth}.csv`, 'text/csv;charset=utf-8;');
+        showToast(`已匯出 ${currentMonth} Excel 報表`);
+      }
+
+      function exportJsonBackup() {
+        const payload = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          records,
+          savedVendors
+        };
+        downloadBlob(JSON.stringify(payload, null, 2), `進貨帳本備份_${getTodayStr()}.json`, 'application/json');
+        showToast('已下載全部資料備份');
+      }
+
+      // Event Listeners
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        currentMonth = shiftMonth(currentMonth, -1);
+        render();
+      });
+
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        currentMonth = shiftMonth(currentMonth, 1);
+        render();
+      });
+
+      monthPicker.addEventListener('change', (e) => {
+        if (e.target.value) {
+          currentMonth = e.target.value;
+          render();
+        }
+      });
+
+      // Bottom tabs
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTab = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${currentTab}`));
+          document.getElementById('addRecordBtn').style.display = currentTab === 'export' ? 'none' : 'flex';
+        });
+      });
+
+      // Filter pills
+      document.querySelectorAll('.pill-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.dataset.filter;
+          document.querySelectorAll('.pill-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          render();
+        });
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        render();
+      });
+
+      // Record list delegation
+      recordList.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-paid]');
+        if (toggleBtn) {
+          e.stopPropagation();
+          togglePaid(toggleBtn.dataset.togglePaid);
+          return;
+        }
+        const card = e.target.closest('.record-card');
+        if (card) {
+          const rec = records.find((r) => r.id === card.dataset.id);
+          if (rec) openModal(rec);
+        }
+      });
+
+      // Vendor list delegation
+      vendorList.addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-paid]');
+        if (toggleBtn) {
+          e.stopPropagation();
+          togglePaid(toggleBtn.dataset.togglePaid);
+          return;
+        }
+        const expandBtn = e.target.closest('[data-expand-vendor]');
+        if (expandBtn) {
+          const v = expandBtn.dataset.expandVendor;
+          if (expandedVendors.has(v)) expandedVendors.delete(v);
+          else expandedVendors.add(v);
+          render();
+          return;
+        }
+        const copyBtn = e.target.closest('[data-copy-vendor]');
+        if (copyBtn) {
+          copyVendorSummary(copyBtn.dataset.copyVendor);
+          return;
+        }
+        const payAllBtn = e.target.closest('[data-pay-all]');
+        if (payAllBtn) {
+          const v = payAllBtn.dataset.payAll;
+          const targets = getMonthRecords().filter((r) => (r.vendor || '').trim() === v && !r.paid);
+          const sum = targets.reduce((s, r) => s + calcRecordTotal(r), 0);
+          if (confirm(`確定將「${v}」本月未匯的 ${targets.length} 筆（共 ${formatCurrency(sum)}）全部標記為已匯款嗎？`)) {
+            const today = getTodayStr();
+            targets.forEach((r) => {
+              r.paid = true;
+              r.paidDate = today;
+            });
+            saveData();
+            render();
+            showToast(`已將「${v}」本月帳款全數標記已匯款`);
+          }
+          return;
+        }
+        const miniRec = e.target.closest('.vendor-mini-rec');
+        if (miniRec) {
+          const rec = records.find((r) => r.id === miniRec.dataset.id);
+          if (rec) openModal(rec);
+        }
+      });
+
+      document.getElementById('copyAllVendorsBtn').addEventListener('click', copyAllVendorsSummary);
+
+      // Modal events
+      document.getElementById('addRecordBtn').addEventListener('click', () => openModal(null));
+      document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      document.getElementById('vendorChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-pick-vendor]');
+        if (chip) {
+          document.getElementById('inputVendor').value = chip.dataset.pickVendor;
+        }
+      });
+
+      document.getElementById('addItemRowBtn').addEventListener('click', () => {
+        const row = createItemRow({ name: '', qty: 1, price: '' });
+        row.querySelector('.item-name').focus();
+      });
+
+      optUnpaid.addEventListener('click', () => setModalPaid(false));
+      optPaid.addEventListener('click', () => setModalPaid(true));
+      document.getElementById('saveRecordBtn').addEventListener('click', saveModalRecord);
+
+      document.getElementById('deleteRecordBtn').addEventListener('click', () => {
+        const id = document.getElementById('editRecordId').value;
+        if (!id) return;
+        if (confirm('確定要刪除這筆進貨單嗎？刪除後無法復原。')) {
+          records = records.filter((r) => r.id !== id);
+          saveData();
+          closeModal();
+          render();
+          showToast('已刪除進貨單');
+        }
+      });
+
+      // Export / Settings events
+      document.getElementById('exportCsvBtn').addEventListener('click', exportMonthCsv);
+      document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
+
+      const importInput = document.getElementById('importFileInput');
+      document.getElementById('importJsonBtn').addEventListener('click', () => importInput.click());
+      importInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!Array.isArray(data.records)) throw new Error('格式錯誤');
+            if (confirm(`備份檔內有 ${data.records.length} 筆進貨紀錄。\n按「確定」將覆蓋目前資料；按「取消」則不動作。`)) {
+              records = data.records;
+              if (Array.isArray(data.savedVendors)) savedVendors = data.savedVendors;
+              saveData();
+              render();
+              showToast(`已成功還原 ${records.length} 筆紀錄`);
+            }
+          } catch {
+            showToast('備份檔格式不正確，無法還原');
+          }
+          importInput.value = '';
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('savedVendorTags').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-vendor]');
+        if (!btn) return;
+        const v = btn.dataset.removeVendor;
+        savedVendors = savedVendors.filter((x) => x !== v);
+        saveData();
+        renderExportTab();
+        showToast(`已移除常用廠商「${v}」`);
+      });
+
+      document.getElementById('loadSampleBtn').addEventListener('click', () => {
+        const ym = currentMonth;
+        const samples = [
+          {
+            id: 'sample_' + Date.now() + '_1',
+            date: `${ym}-05`,
+            vendor: '聯傑生豆貿易',
+            items: [
+              { name: '瓜地馬拉 花神水洗 10kg', qty: 2, price: 3200 },
+              { name: '衣索比亞 耶加雪菲日曬 5kg', qty: 1, price: 2150 }
+            ],
+            paid: true,
+            paidDate: `${ym}-10`,
+            note: '轉帳末五碼 48219',
+            createdAt: Date.now() - 4000
+          },
+          {
+            id: 'sample_' + Date.now() + '_2',
+            date: `${ym}-12`,
+            vendor: '包材好幫手',
+            items: [
+              { name: '半磅單向排氣閥咖啡袋（黑）', qty: 500, price: 7.5 },
+              { name: '掛耳內袋 1000入', qty: 1, price: 1450 }
+            ],
+            paid: false,
+            paidDate: '',
+            note: '月底一起匯',
+            createdAt: Date.now() - 3000
+          },
+          {
+            id: 'sample_' + Date.now() + '_3',
+            date: `${ym}-18`,
+            vendor: '聯傑生豆貿易',
+            items: [
+              { name: '哥倫比亞 薇拉省水洗 10kg', qty: 1, price: 2900 },
+              { name: '巴西 喜拉朵 10kg', qty: 2, price: 2400 }
+            ],
+            paid: false,
+            paidDate: '',
+            note: '',
+            createdAt: Date.now() - 2000
+          },
+          {
+            id: 'sample_' + Date.now() + '_4',
+            date: `${ym}-22`,
+            vendor: '鮮乳坊配送',
+            items: [
+              { name: '嘉明鮮乳 936ml', qty: 24, price: 82 }
+            ],
+            paid: true,
+            paidDate: `${ym}-22`,
+            note: '貨到即匯',
+            createdAt: Date.now() - 1000
+          }
+        ];
+        records = [...records, ...samples];
+        ['聯傑生豆貿易', '包材好幫手', '鮮乳坊配送'].forEach(rememberVendor);
+        saveData();
+        render();
+        showToast('已載入 4 筆本月範例進貨單');
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', () => {
+        if (confirm('確定要清除所有本機進貨紀錄嗎？請先確認已經下載備份檔！')) {
+          if (confirm('再次確認：清除後資料無法復原，確定清空？')) {
+            records = [];
+            savedVendors = [];
+            saveData();
+            render();
+            showToast('已清除全部本機資料');
+          }
+        }
+      });
+
+      // Register Service Worker for offline PWA support
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      // Initial render
+      render();
+    })();
+  </script>
+</body>
+</html>

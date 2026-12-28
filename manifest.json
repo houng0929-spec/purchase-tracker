@@ -1,0 +1,24 @@
+{
+  "name": "每月進貨帳本",
+  "short_name": "進貨帳本",
+  "description": "iPhone 專用每月進貨紀錄、多品項明細、廠商月底合計與匯款追蹤工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#1C1917",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
