@@ -678,42 +678,47 @@
       line-height: 1;
     }
 
-    /* Modal Sheet */
+    /* Full-Page Editor View (iOS Keyboard & IME Friendly - Normal Document Flow) */
+    body.editing-mode {
+      padding-bottom: 0;
+      background: var(--bg);
+    }
+
+    body.editing-mode .app-header,
+    body.editing-mode .container,
+    body.editing-mode .fab,
+    body.editing-mode .tab-bar {
+      display: none !important;
+    }
+
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(28, 25, 23, 0.55);
       display: none;
-      align-items: flex-end;
-      justify-content: center;
+      width: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
     }
 
     .modal-backdrop.open {
-      display: flex;
+      display: block;
     }
 
     .modal-sheet {
       width: 100%;
       max-width: 600px;
-      max-height: 92dvh;
+      margin: 0 auto;
+      min-height: 100dvh;
       background: var(--bg);
-      border-radius: 22px 22px 0 0;
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      animation: slideUp 0.2s ease-out;
-    }
-
-    @keyframes slideUp {
-      from { transform: translateY(24px); opacity: 0.7; }
-      to { transform: translateY(0); opacity: 1; }
     }
 
     .modal-header {
-      background: var(--surface);
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #1C1917;
+      color: #FFFFFF;
+      padding: calc(12px + var(--safe-top)) 16px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -723,23 +728,23 @@
       font-size: 17px;
       font-weight: 700;
       margin: 0;
+      color: #FFFFFF;
     }
 
     .modal-close {
       border: none;
-      background: var(--surface-alt);
-      color: var(--ink);
-      width: 32px;
-      height: 32px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      font-size: 18px;
+      font-size: 20px;
+      line-height: 1;
       cursor: pointer;
     }
 
     .modal-body {
       padding: 16px;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
       flex: 1;
     }
 
@@ -1208,6 +1213,8 @@
     (() => {
       const STORAGE_KEY = 'purchase_tracker_records_v1';
       const VENDORS_KEY = 'purchase_tracker_vendors_v1';
+      const DRAFT_KEY = 'purchase_tracker_draft_v1';
+      let savedScrollY = 0;
 
       // State
       let records = loadJSON(STORAGE_KEY, []);
@@ -1602,18 +1609,52 @@
         }
       }
 
-      function openModal(rec = null) {
-        document.getElementById('editRecordId').value = rec ? rec.id : '';
-        document.getElementById('modalTitle').textContent = rec ? '編輯進貨單' : '新增進貨單';
-        document.getElementById('deleteRecordBtn').style.display = rec ? 'flex' : 'none';
+      function collectModalDraft() {
+        const items = [];
+        itemsContainer.querySelectorAll('.item-row-card').forEach((row) => {
+          items.push({
+            name: row.querySelector('.item-name').value,
+            qty: row.querySelector('.item-qty').value,
+            price: row.querySelector('.item-price').value
+          });
+        });
+        return {
+          id: document.getElementById('editRecordId').value,
+          date: document.getElementById('inputDate').value,
+          vendor: document.getElementById('inputVendor').value,
+          note: document.getElementById('inputNote').value,
+          paid: modalPaidState,
+          paidDate: document.getElementById('inputPaidDate').value,
+          items
+        };
+      }
 
-        // Default date: today if viewing current month, else 1st or today
+      function saveDraft() {
+        if (!modal.classList.contains('open')) return;
+        try {
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(collectModalDraft()));
+        } catch {}
+      }
+
+      function clearDraft() {
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+        } catch {}
+      }
+
+      function openModal(rec = null, fromDraft = false) {
+        savedScrollY = window.scrollY || 0;
+        document.getElementById('editRecordId').value = rec ? (rec.id || '') : '';
+        document.getElementById('modalTitle').textContent = (rec && rec.id) ? '編輯進貨單' : '新增進貨單';
+        document.getElementById('deleteRecordBtn').style.display = (rec && rec.id) ? 'flex' : 'none';
+
+        // Default date: today if viewing current month, else 1st of selected month
         let defaultDate = getTodayStr();
         if (!rec && !defaultDate.startsWith(currentMonth)) {
           defaultDate = `${currentMonth}-01`;
         }
-        document.getElementById('inputDate').value = rec ? rec.date : defaultDate;
-        document.getElementById('inputVendor').value = rec ? rec.vendor : '';
+        document.getElementById('inputDate').value = (rec && rec.date) ? rec.date : defaultDate;
+        document.getElementById('inputVendor').value = rec ? (rec.vendor || '') : '';
         document.getElementById('inputNote').value = rec ? (rec.note || '') : '';
         document.getElementById('inputPaidDate').value = rec ? (rec.paidDate || '') : '';
         setModalPaid(rec ? !!rec.paid : false);
@@ -1626,13 +1667,20 @@
           createItemRow({ name: '', qty: 1, price: '' });
         }
 
+        document.body.classList.add('editing-mode');
         modal.classList.add('open');
-        document.body.style.overflow = 'hidden';
+        window.scrollTo(0, 0);
+        if (!fromDraft) saveDraft();
       }
 
       function closeModal() {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
         modal.classList.remove('open');
-        document.body.style.overflow = '';
+        document.body.classList.remove('editing-mode');
+        clearDraft();
+        window.scrollTo(0, savedScrollY);
       }
 
       function saveModalRecord() {
@@ -1979,24 +2027,48 @@
       // Modal events
       document.getElementById('addRecordBtn').addEventListener('click', () => openModal(null));
       document.getElementById('closeModalBtn').addEventListener('click', closeModal);
-      modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal();
+
+      // Auto-save form draft on any input/change
+      modal.addEventListener('input', saveDraft);
+      modal.addEventListener('change', saveDraft);
+
+      // Fix iOS PWA keyboard / Zhuyin candidate bar disappearing after switching apps:
+      // Cleanly blur active input when app goes to background so iOS re-attaches a fresh IME bar on return
+      function dismissKeyboardSafely() {
+        saveDraft();
+        const el = document.activeElement;
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+          el.blur();
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          dismissKeyboardSafely();
+        } else {
+          // Force iOS WebKit to re-sync viewport after returning from another app
+          setTimeout(() => window.scrollTo(0, window.scrollY), 50);
+        }
       });
+      window.addEventListener('pagehide', dismissKeyboardSafely);
+      window.addEventListener('blur', dismissKeyboardSafely);
 
       document.getElementById('vendorChips').addEventListener('click', (e) => {
         const chip = e.target.closest('[data-pick-vendor]');
         if (chip) {
           document.getElementById('inputVendor').value = chip.dataset.pickVendor;
+          saveDraft();
         }
       });
 
       document.getElementById('addItemRowBtn').addEventListener('click', () => {
         const row = createItemRow({ name: '', qty: 1, price: '' });
+        saveDraft();
         row.querySelector('.item-name').focus();
       });
 
-      optUnpaid.addEventListener('click', () => setModalPaid(false));
-      optPaid.addEventListener('click', () => setModalPaid(true));
+      optUnpaid.addEventListener('click', () => { setModalPaid(false); saveDraft(); });
+      optPaid.addEventListener('click', () => { setModalPaid(true); saveDraft(); });
       document.getElementById('saveRecordBtn').addEventListener('click', saveModalRecord);
 
       document.getElementById('deleteRecordBtn').addEventListener('click', () => {
@@ -2131,6 +2203,13 @@
 
       // Initial render
       render();
+
+      // Restore unfinished draft if iOS reloaded the PWA while switching apps
+      const pendingDraft = loadJSON(DRAFT_KEY, null);
+      if (pendingDraft && (pendingDraft.vendor || (pendingDraft.items || []).some((it) => it.name || it.price))) {
+        openModal(pendingDraft, true);
+        showToast('已自動還原剛剛填到一半的進貨單');
+      }
     })();
   </script>
 </body>
