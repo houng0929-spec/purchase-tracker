@@ -1122,9 +1122,8 @@
       </div>
 
       <div class="settings-card">
-        <h2 class="settings-title">測試與重置</h2>
-        <p class="settings-desc">初次使用可先載入幾筆範例進貨單看看月底對帳效果，或一鍵清空重新開始。</p>
-        <button class="btn-full btn-secondary" id="loadSampleBtn">載入本月範例資料</button>
+        <h2 class="settings-title">重置資料</h2>
+        <p class="settings-desc">一鍵清空所有本機進貨紀錄與常用廠商，重新開始。</p>
         <button class="btn-full btn-danger" id="clearAllBtn">清除全部本機資料</button>
       </div>
     </section>
@@ -2120,68 +2119,6 @@
         saveData();
         renderExportTab();
         showToast(`已移除常用廠商「${v}」`);
-      });
-
-      document.getElementById('loadSampleBtn').addEventListener('click', () => {
-        const ym = currentMonth;
-        const samples = [
-          {
-            id: 'sample_' + Date.now() + '_1',
-            date: `${ym}-05`,
-            vendor: '聯傑生豆貿易',
-            items: [
-              { name: '瓜地馬拉 花神水洗 10kg', qty: 2, price: 3200 },
-              { name: '衣索比亞 耶加雪菲日曬 5kg', qty: 1, price: 2150 }
-            ],
-            paid: true,
-            paidDate: `${ym}-10`,
-            note: '轉帳末五碼 48219',
-            createdAt: Date.now() - 4000
-          },
-          {
-            id: 'sample_' + Date.now() + '_2',
-            date: `${ym}-12`,
-            vendor: '包材好幫手',
-            items: [
-              { name: '半磅單向排氣閥咖啡袋（黑）', qty: 500, price: 7.5 },
-              { name: '掛耳內袋 1000入', qty: 1, price: 1450 }
-            ],
-            paid: false,
-            paidDate: '',
-            note: '月底一起匯',
-            createdAt: Date.now() - 3000
-          },
-          {
-            id: 'sample_' + Date.now() + '_3',
-            date: `${ym}-18`,
-            vendor: '聯傑生豆貿易',
-            items: [
-              { name: '哥倫比亞 薇拉省水洗 10kg', qty: 1, price: 2900 },
-              { name: '巴西 喜拉朵 10kg', qty: 2, price: 2400 }
-            ],
-            paid: false,
-            paidDate: '',
-            note: '',
-            createdAt: Date.now() - 2000
-          },
-          {
-            id: 'sample_' + Date.now() + '_4',
-            date: `${ym}-22`,
-            vendor: '鮮乳坊配送',
-            items: [
-              { name: '嘉明鮮乳 936ml', qty: 24, price: 82 }
-            ],
-            paid: true,
-            paidDate: `${ym}-22`,
-            note: '貨到即匯',
-            createdAt: Date.now() - 1000
-          }
-        ];
-        records = [...records, ...samples];
-        ['聯傑生豆貿易', '包材好幫手', '鮮乳坊配送'].forEach(rememberVendor);
-        saveData();
-        render();
-        showToast('已載入 4 筆本月範例進貨單');
       });
 
       document.getElementById('clearAllBtn').addEventListener('click', () => {
